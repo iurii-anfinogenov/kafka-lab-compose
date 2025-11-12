@@ -1,0 +1,115 @@
+version: "3.8"
+
+services:
+  kafka-1:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka-1
+    hostname: kafka-1
+    env_file: kafka.env
+    environment:
+      BROKER_ID: "1"
+      KAFKA_NODE_ID: "1"
+
+      # роли и кластер
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+
+      # идентификатор кластера (один и тот же у всех)
+      CLUSTER_ID: "tb8cmI4nQHynK0VbFVJOIg"
+      KAFKA_CLUSTER_ID: "tb8cmI4nQHynK0VbFVJOIg"
+      KAFKA_STORAGE_FORMAT: "true"
+
+      # слушатели
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29091
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:9092,EXTERNAL://\${HOST_IP}:29091
+
+    ports:
+      - "29091:29091"
+    volumes:
+      - kafka_data_1:/var/lib/kafka/data
+    networks:
+      - kafka-net
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka-2
+    hostname: kafka-2
+    env_file: kafka.env
+    environment:
+      BROKER_ID: "2"
+      KAFKA_NODE_ID: "2"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+
+      CLUSTER_ID: "tb8cmI4nQHynK0VbFVJOIg"
+      KAFKA_CLUSTER_ID: "tb8cmI4nQHynK0VbFVJOIg"
+      KAFKA_STORAGE_FORMAT: "true"
+
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-2:9092,EXTERNAL://\${HOST_IP}:29092
+
+    ports:
+      - "29092:29092"
+    volumes:
+      - kafka_data_2:/var/lib/kafka/data
+    networks:
+      - kafka-net
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka-3
+    hostname: kafka-3
+    env_file: kafka.env
+    environment:
+      BROKER_ID: "3"
+      KAFKA_NODE_ID: "3"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+
+      CLUSTER_ID: "tb8cmI4nQHynK0VbFVJOIg"
+      KAFKA_CLUSTER_ID: "tb8cmI4nQHynK0VbFVJOIg"
+      KAFKA_STORAGE_FORMAT: "true"
+
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-3:9092,EXTERNAL://\${HOST_IP}:29093
+
+    ports:
+      - "29093:29093"
+    volumes:
+      - kafka_data_3:/var/lib/kafka/data
+    networks:
+      - kafka-net
+
+  kafka-ui-docker:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui-docker
+    ports:
+      - "8081:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: kafka-lab
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      KAFKA_CLUSTERS_0_READONLY: "false"
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    networks:
+      - kafka-net
+
+volumes:
+  kafka_data_1:
+  kafka_data_2:
+  kafka_data_3:
+
+networks:
+  kafka-net:
+    driver: bridge
